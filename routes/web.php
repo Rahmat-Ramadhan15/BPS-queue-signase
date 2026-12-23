@@ -3,13 +3,25 @@
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\SlideController;
 use App\Http\Controllers\DisplayController;
-
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-// Publik (TV Display)
+// Halaman utama langsung diarahkan ke /display (TV) atau bisa ke /login
+Route::get('/', function () {
+    return redirect()->route('display');
+});
+
+// Publik (TV Display - tanpa login)
 Route::get('/display', [DisplayController::class, 'index'])->name('display');
 Route::get('/display/slides', [DisplayController::class, 'slides'])->name('display.slides');
 Route::get('/display/state', [DisplayController::class, 'state'])->name('display.state');
+
+// Redirect otomatis setelah login sesuai role
+Route::get('/dashboard', function () {
+    return auth()->user()->role === 'admin'
+        ? redirect()->route('admin.slides.index')
+        : redirect()->route('operator.dashboard');
+})->middleware(['auth'])->name('dashboard');
 
 // Area Admin / Prakom
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -24,6 +36,18 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
 });
 
-Route::get('/', function () {
-    return view('welcome');
+// Area Operator (sementara placeholder untuk Tahap 4)
+Route::middleware(['auth', 'role:admin,operator'])->prefix('operator')->name('operator.')->group(function () {
+    Route::get('/', function () {
+        return 'Halo Operator! Halaman antrian akan dibangun di Tahap 4.';
+    })->name('dashboard');
 });
+
+// Profile bawaan Breeze
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+require __DIR__.'/auth.php';
